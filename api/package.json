@@ -1,6 +1,6 @@
 {
   "name": "@glamboyosa/ore",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -12,6 +12,8 @@
   "keywords": ["@glamboyosa/ore", "server-sent events", "SSE", "api"],
   "scripts": {
     "build": "tsup",
+    "test": "vitest run",
+    "prepublishOnly": "pnpm build && pnpm test",
     "fmt": "pnpm biome format . --write && pnpm biome check . --apply-unsafe "
   },
   "files": ["./dist/**"],
@@ -19,6 +21,7 @@
     "@biomejs/biome": "^1.6.3",
     "@types/node": "^20.11.30",
     "tsup": "^8.0.2",
-    "typescript": "^5.4.3"
+    "typescript": "^5.4.3",
+    "vitest": "^5.1.2"
   }
 }

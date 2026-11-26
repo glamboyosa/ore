@@ -32,10 +32,15 @@ for await (const chunk of stream("http://api.example.com/chat")) {
   console.log(chunk); // "Hello", " world", "!"
 }
 
-// With options
+// With options (including POST + JSON body for AI endpoints)
 const ac = new AbortController();
 const dataStream = stream("http://api.example.com/chat", {
-  headers: { "Authorization": "Bearer token" },
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer token",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ prompt: "Hello" }),
   retries: 3,
   signal: ac.signal,
   decode: true, // Set to false to get Uint8Array
@@ -128,22 +133,32 @@ export default function Page() {
 
 ### `stream(url: string, options?: StreamOptions)`
 
-Returns an `AsyncGenerator<string | Uint8Array>`.
+Returns an `AsyncGenerator<string>` by default (`decode: true`), or `AsyncGenerator<Uint8Array>` when `decode: false`.
 
 **Options:**
-- `headers`: `HeadersInit` - Custom headers.
-- `retries`: `number` (default: 3) - Max retry attempts on failure.
-- `signal`: `AbortSignal` - To cancel the request.
-- `decode`: `boolean` (default: true) - If true, yields strings. If false, yields `Uint8Array`.
+- `method`: `string` (default: `"GET"`) - HTTP request method (e.g. `"POST"`).
+- `body`: `BodyInit | null` - Request body payload. Non-replayable `ReadableStream` bodies are not retried after failure.
+- `headers`: `HeadersInit` - Custom headers (`Headers`, `[string, string][]`, or plain object).
+- `credentials`: `RequestCredentials` - Fetch credentials mode (e.g. `"include"`, `"same-origin"`).
+- `retries`: `number` (default: `3`) - Max retry attempts on transient errors (5xx, 408, 429, network failures). Non-retryable 4xx responses fail immediately.
+- `signal`: `AbortSignal` - Cancels the request and any active retry backoff.
+- `decode`: `boolean` (default: `true`) - If `true`, yields decoded UTF-8 strings. If `false`, yields `Uint8Array`.
+- `fetch`: `typeof globalThis.fetch` - Custom `fetch` implementation.
 
 ### `streamSSE(url: string, options?: OreOptions)`
 
-Returns an `AsyncGenerator<SSEEvent>`.
+Returns an `AsyncGenerator<SSEEvent>`. Sends `Accept: text/event-stream` by default, tracks `Last-Event-ID` across reconnections, and terminates cleanly on HTTP `204 No Content`.
+
+> **Note:** Like `EventSource`, `streamSSE()` automatically reconnects when the server closes the stream cleanly, up to `retries` times. For finite SSE endpoints (such as `POST` LLM completion streams) that close with HTTP `200` instead of `204`, pass `retries: 0` to prevent replaying the request.
 
 **Options:**
+- `method`: `string` (default: `"GET"`)
+- `body`: `BodyInit | null`
 - `headers`: `HeadersInit`
-- `retries`: `number` (default: 3)
+- `credentials`: `RequestCredentials`
+- `retries`: `number` (default: `3`)
 - `signal`: `AbortSignal`
+- `fetch`: `typeof globalThis.fetch`
 
 **SSEEvent Interface:**
 ```typescript
